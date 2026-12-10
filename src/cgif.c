@@ -101,6 +101,14 @@ CGIF* cgif_newgif(CGIF_Config* pConfig) {
   memcpy(&(pGIF->config), pConfig, sizeof(CGIF_Config));
   // make a deep copy of global color tabele (GCT), if required.
   if((pConfig->attrFlags & CGIF_ATTR_NO_GLOBAL_TABLE) == 0) {
+    // Validate color table size against GIF specification (max 256 entries)
+    if(pConfig->numGlobalPaletteEntries > 256) {
+      if(pFile) {
+        fclose(pFile);
+      }
+      free(pGIF);
+      return NULL;
+    }
     pGIF->config.pGlobalPalette = malloc(pConfig->numGlobalPaletteEntries * 3);
     if(pGIF->config.pGlobalPalette == NULL) {
       if(pFile) {
@@ -568,6 +576,13 @@ int cgif_addframe(CGIF* pGIF, CGIF_FrameConfig* pConfig) {
   memcpy(pNewFrame->config.pImageData, pConfig->pImageData, MULU16(pGIF->config.width, pGIF->config.height));
   // make a deep copy of the local color table, if required.
   if(pConfig->attrFlags & CGIF_FRAME_ATTR_USE_LOCAL_TABLE) {
+    // Validate local color table size against GIF specification (max 256 entries)
+    if(pConfig->numLocalPaletteEntries > 256) {
+      free(pNewFrame->config.pImageData);
+      free(pNewFrame);
+      pGIF->curResult = CGIF_ERROR;
+      return pGIF->curResult;
+    }
     pNewFrame->config.pLocalPalette  = malloc(pConfig->numLocalPaletteEntries * 3);
     if(pNewFrame->config.pLocalPalette == NULL) {
       free(pNewFrame->config.pImageData);
