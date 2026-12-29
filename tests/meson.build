@@ -63,6 +63,7 @@ tests_rgb = [
   { 'name' : 'rgb_noise',                          'seed_should_fail' : false},
   { 'name' : 'rgb_noise_animated',                 'seed_should_fail' : false},
   { 'name' : 'rgb_col_quant_float_issue',          'seed_should_fail' : false},
+  { 'name' : 'rgb_alpha_to_opaque',                'seed_should_fail' : true },
 ]
 
 foreach t : tests_index + tests_rgb
