@@ -94,6 +94,11 @@ static Pixel getPixelVal(const uint8_t* pData, cgif_chan_fmt fmtChan) {
   return result;
 }
 
+/* returns 1 if the given pixel is opaque, 0 if it is transparent (same 1 bit alpha conversion as in getPixelVal) */
+static int is_opaque(const uint8_t* pData, cgif_chan_fmt fmtChan) {
+  return getPixelVal(pData, fmtChan).a != 0;
+}
+
 /* get a hash from rgb color values (use open addressing, if entry does not exist, next free spot is returned) */
 static int32_t col_hash(const uint8_t* rgb, const uint8_t* hashTable, const uint8_t* indexUsed, const uint32_t tableSize, cgif_chan_fmt fmtChan) {
   uint32_t h;
@@ -397,9 +402,9 @@ static void get_quantized_dithered_image(uint8_t* pImageData, float* pImageDataR
           continue;
         }
       } else {
-        // do the transparency trick
+        // do the transparency trick (not possible if the pixel was transparent in the frame before)
         float* p = pImageDataRGBfloat;
-        if(pBef && p[i * fmtChan] == pBef[i * befFmtChan] && p[i * fmtChan + 1] == pBef[i * befFmtChan + 1] && p[i * fmtChan + 2] == pBef[i * befFmtChan + 2]) {
+        if(pBef && is_opaque(&pBef[i * befFmtChan], befFmtChan) && p[i * fmtChan] == pBef[i * befFmtChan] && p[i * fmtChan + 1] == pBef[i * befFmtChan + 1] && p[i * fmtChan + 2] == pBef[i * befFmtChan + 2]) {
           pImageData[i] = transIndex;
           continue;
         }
@@ -559,7 +564,8 @@ static int quantize_and_dither(colHashTable* colhash, const uint8_t* pImageDataR
     uint8_t transIndex = colhash->cnt;
     for(uint32_t i = 0; i < numPixel; ++i) {
       if(!hasAlpha && pBef) {
-        if(memcmp(&pImageDataRGB[sizePixel * i], &pBef[befFmtChan * i], 3) == 0) {
+        // a pixel that was transparent in the frame before needs to be drawn, even if the RGB values match
+        if(is_opaque(&pBef[befFmtChan * i], befFmtChan) && memcmp(&pImageDataRGB[sizePixel * i], &pBef[befFmtChan * i], 3) == 0) {
           pImageData[i] = transIndex;
           continue;
         }
